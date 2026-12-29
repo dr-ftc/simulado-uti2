@@ -1,0 +1,63 @@
+name: Compilar APK Android
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar arquivos do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Instalar Capacitor e preparar projeto Android
+        run: |
+          npm install
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Aplicar ícone personalizado no Android
+        run: |
+          ICON_SRC=$(find . -maxdepth 2 \( -path "./node_modules" -o -path "./android" -o -path "./.git" \) -prune -o -type f \( -iname "icon.*" -o -iname "icon-only.*" \) -print | head -n 1 || true)
+          if [ -n "$ICON_SRC" ]; then
+            echo "Ícone encontrado: $ICON_SRC"
+            mkdir -p assets
+            if ! command -v convert >/dev/null 2>&1; then
+              sudo apt-get update && sudo apt-get install -y imagemagick
+            fi
+            convert "$ICON_SRC" -resize 1024x1024^ -gravity center -extent 1024x1024 PNG32:assets/_tmp_icon.png
+            mv assets/_tmp_icon.png assets/icon-only.png
+            cp assets/icon-only.png assets/icon-foreground.png
+            convert -size 1024x1024 xc:'#0f766e' PNG32:assets/icon-background.png
+            npx -y @capacitor/assets generate --android
+          else
+            echo "Nenhum arquivo icon.jpg ou icon.png encontrado; mantendo ícone padrão."
+          fi
+
+      - name: Compilar APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Disponibilizar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulado-uti-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk

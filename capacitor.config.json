@@ -1,0 +1,8 @@
+{
+  "appId": "com.pessoal.simuladouti",
+  "appName": "Simulado UTI",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
