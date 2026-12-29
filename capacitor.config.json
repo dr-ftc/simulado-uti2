@@ -1,6 +1,6 @@
 {
-  "appId": "com.pessoal.simuladouti",
-  "appName": "Simulado UTI",
+  "appId": "com.pessoal.simuladouti2",
+  "appName": "Simulado UTI 2",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
